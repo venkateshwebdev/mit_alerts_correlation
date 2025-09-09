@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: mit_database
+      POSTGRES_USER: mit_user
+      POSTGRES_PASSWORD: mit_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mit_user -d mit_database"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  apm-api:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: postgresql://mit_user:mit_password@postgres:5432/mit_database
+      FLASK_ENV: production
+      DEBUG: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./alerts.ndjson:/app/alerts.ndjson:ro
+      - ./public:/app/public
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
